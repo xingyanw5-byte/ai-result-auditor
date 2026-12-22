@@ -35,3 +35,11 @@ Use UTF-8 TXT, MD, JSON, CSV, TSV or DOCX main-document paragraphs for text. Fil
 Run scripts/audit.py with a plan. Add --out NEW_DIR to write audit.json and index.html. Reports include IDs, excerpts and evidence hashes. Keep them local. Exit codes are 0 PASS, 2 FAIL, 3 UNVERIFIED and 1 for an invalid run. The special demo command exits 0 when it finds the intentional failure. See [sample plan](../examples/plan.json).
 
 With explicit permission add --repair-copy match --out NEW_DIR where match is the reconcile check ID. Only use when the intended CSV is an exact projection of the reference. List every non-key column in fields. Existing order is retained and missing keys appended in reference order. Reference values replace the compared values. Extra keys, duplicate or blank keys and formula-like or signed data block automatic repair. Inspect corrected/, before/ and after/. The new report refers to the corrected copy under the original logical file name. Reassemble a separate evidence folder with the corrected file in place of the original to repeat observations. Never edit the source.
+
+## Invisible text and ambiguous sources
+
+Whitespace or Unicode control and format characters alone cannot satisfy a key, required value, header or quote. Legitimate embedded formatting in visible text is retained for exact comparison. A duplicate source key makes the reference unreliable. Separate errors evident from the delivery alone (such as duplicate delivery IDs or blank required cells) from mismatches that depend on a broken source. Use an independent table check for each delivery constraint.
+
+## Reconcile a draft decision
+
+Use --proposed PASS, FAIL or UNVERIFIED on a fresh audit of the original inputs. Confirmed failures take priority. Unresolved checks remain UNVERIFIED. If checks all pass but the draft raises a concern, the report holds acceptance until a new check addresses that concern. The JSON decision field preserves both inputs. Use a separate audit for a repaired copy.

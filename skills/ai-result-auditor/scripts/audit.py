@@ -19,6 +19,7 @@ from readers import (
     local,
     sha,
     text_lines,
+    visible,
 )
 
 PASS, FAIL, OPEN = "PASS", "FAIL", "UNVERIFIED"
@@ -41,7 +42,7 @@ def require(ok, message):
 
 
 def clean(value):
-    return isinstance(value, str) and bool(value.strip())
+    return isinstance(value, str) and visible(value)
 
 
 def strict_object(items):
@@ -151,7 +152,7 @@ def index(table, key):
     errors = []
     for n, r in table.rows:
         value = r[key].strip()
-        if not value:
+        if not visible(value):
             errors.append(f"{table.at(n, key)}: blank key")
         else:
             rows[value].append((n, r))
@@ -178,7 +179,10 @@ def compare(c, ev):
         raise Unknown(f"Reference schema: {exc}") from exc
     if problems or not expected:
         raise Unknown(
-            "Unusable reference: " + ("; ".join(problems[:3]) or "no data rows")
+            "Unusable reference: "
+            + ("; ".join(problems[:3]) or "no data rows")
+            + ". Reference-dependent mismatches are unverified until the source is resolved. "
+            "Report independent delivery defects separately."
         )
     found, errors = index(actual, key)
     if cites:
@@ -198,7 +202,11 @@ def compare(c, ev):
             src, truth = expected[k][0]
             if cites:
                 quote = row[c["quote"]]
-                if not quote.strip() or quote not in truth[c["source_text"]]:
+                if not visible(quote):
+                    errors.append(
+                        f"{actual.at(n, c['quote'])}: empty or invisible quote for {k}"
+                    )
+                elif quote not in truth[c["source_text"]]:
                     errors.append(
                         f"{actual.at(n, c['quote'])}: quote for {k} not in {c['source']}!{reference.at(src, c['source_text'])}"
                     )
@@ -297,8 +305,8 @@ def evaluate(c, ev, obs, run):
             errors.append("No data rows to check")
         for n, row in tab.rows:
             for f in c.get("nonempty", []):
-                if not row[f].strip():
-                    errors.append(f"{tab.at(n, f)}: missing {f}")
+                if not visible(row[f]):
+                    errors.append(f"{tab.at(n, f)}: missing {f} (empty or invisible)")
         for f in c.get("unique", []):
             errors.extend(index(tab, f)[1])
     else:
@@ -459,8 +467,53 @@ def write_report(directory, report):
         (directory / name).write_text(data, encoding="utf8")
 
 
-def run(plan, root, obs=None, out=None, repair_id=None):
+def compare_verdict(report, proposed):
+    """Reconcile a draft verdict with fresh checks. Never promote an unresolved claim."""
+    require(proposed in (PASS, FAIL, OPEN), "Invalid proposed verdict")
+    actual = report["status"]
+    status = (
+        FAIL if actual == FAIL else OPEN if actual == OPEN or proposed != PASS else PASS
+    )
+    if actual == proposed:
+        reason = "Draft and evidence agree."
+    elif actual == FAIL:
+        reason = "Confirmed defects block acceptance. Inspect failing checks."
+    elif actual == OPEN:
+        reason = "Resolve missing evidence before assigning blame or accepting. Add checks for any independent defects."
+    else:
+        reason = "The draft identifies an unresolved concern. Extend the plan and recheck before acceptance."
+    return {"proposed": proposed, "checks": actual, "status": status, "reason": reason}
+
+
+def run(plan, root, obs=None, out=None, repair_id=None, proposed=None):
     report, ev = audit(plan, root, obs)
+    if proposed is not None:
+        require(not repair_id, "Reconcile a draft against one snapshot at a time")
+        decision = compare_verdict(report, proposed)
+        report["decision"] = decision
+        if decision["status"] != report["status"]:
+            key = "review/draft"
+            while key in report["requirements"] or any(
+                c["id"] == key for c in report["checks"]
+            ):
+                key += "-extra"
+            report["requirements"] = {
+                **report["requirements"],
+                key: "Resolve the discrepancy with the draft verdict",
+            }
+            report["checks"].append(
+                {
+                    "id": key,
+                    "requirement": key,
+                    "type": "review",
+                    "status": OPEN,
+                    "detail": decision["reason"],
+                    "target": "Draft verdict",
+                    "evidence": [],
+                }
+            )
+            report["counts"][OPEN] += 1
+            report["status"] = OPEN
     if repair_id:
         require(out is not None, "Specify a new --out directory for copy repair")
         require(
@@ -523,11 +576,16 @@ def main():
         metavar="CHECK",
         help="With permission, correct a complete CSV projection into a separate copy",
     )
+    parser.add_argument(
+        "--proposed",
+        choices=[PASS, FAIL, OPEN],
+        help="Check a draft verdict against this snapshot",
+    )
     args = parser.parse_args()
     demo = args.plan == "demo"
     if demo:
         require(
-            not (args.root or args.observations or args.repair_copy),
+            not (args.root or args.observations or args.repair_copy or args.proposed),
             "Demo uses only bundled fixtures",
         )
     path = (
@@ -543,6 +601,7 @@ def main():
         observations,
         args.out,
         args.repair_copy,
+        args.proposed,
     )
     if demo:
         print(

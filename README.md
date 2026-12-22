@@ -51,3 +51,7 @@ python -X utf8 -m unittest discover -s tests -v
 ```
 
 Tests run on temporary fixtures, including isolated installer checks, changed evidence, failed access, wrong quotes, unsupported formulas and readback of repaired copies.
+
+## What's new in v0.1.1
+
+Invisible formatting alone can no longer satisfy required fields, keys or citations. If a draft decision conflicts with the evidence, rerun the audit with `--proposed PASS`, `--proposed FAIL` or `--proposed UNVERIFIED`. Confirmed defects still block acceptance. Missing reference evidence requires investigation. Use `python install.py --upgrade` to back up and update an unmodified v0.1.0 installation while preserving automatic selection.

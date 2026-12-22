@@ -5,6 +5,7 @@ import hashlib
 import io
 import posixpath
 import re
+import unicodedata
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path, PureWindowsPath
@@ -180,6 +181,13 @@ class Table:
             raise Defect("Missing columns: " + ", ".join(missing))
 
 
+def visible(value):
+    """Require content beyond spaces and Unicode control/format characters."""
+    return any(
+        not c.isspace() and unicodedata.category(c) not in {"Cc", "Cf"} for c in value
+    )
+
+
 def read_table(name, data, sheet=None):
     ext = Path(name).suffix.lower()
     if ext == ".xlsx":
@@ -206,7 +214,7 @@ def read_table(name, data, sheet=None):
             cols = [v.strip() for v in record]
             if len(cols) > 1024:
                 raise Unknown("Table exceeds 1,024 columns")
-            if not all(cols) or len(set(cols)) != len(cols):
+            if not all(map(visible, cols)) or len(set(cols)) != len(cols):
                 raise Defect("Empty or duplicate column name")
             continue
         if len(record) > len(cols) or (ext != ".xlsx" and len(record) != len(cols)):

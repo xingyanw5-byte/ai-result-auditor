@@ -29,6 +29,9 @@ def html_report(report):
     )
     counts = report["counts"]
     note = ""
+    if "decision" in report:
+        item = report["decision"]
+        note = f"<aside>Draft {e(item['proposed'])} · Checks {e(item['checks'])}. {e(item['reason'])}</aside>"
     if "repair" in report:
         item = report["repair"]
         note = f"<aside>Recheck of {e(item['copy'])}. The original remains {item['original']}. See before/index.html.</aside>"

@@ -14,7 +14,7 @@ Extract the complete [release ZIP](https://github.com/xingyanw5-byte/ai-result-a
 
 The default destination is `~/.codex/skills/ai-result-auditor`. The installer honors CODEX_HOME. Automatic mode appends a marked section to AGENTS.md in that home. It covers acceptance requests and the delivery of spreadsheets, reports, datasets and file handoffs. It skips casual conversation and drafts. It grants no sharing or editing rights. Start a fresh Codex chat after changing modes.
 
-If the self-test prints a message about an expected failure, look for **Self-test passed**. The example deliberately includes defects. If a previous install differs, back up your edits and move its folder out of the skills directory before installing again. To remove the skill, turn off automatic checks, then remove only the ai-result-auditor directory at the location printed by the installer. Keep any other skills and the rest of AGENTS.md intact.
+If the self-test prints a message about an expected failure, look for **Self-test passed**. The example deliberately includes defects. For an unmodified v0.1.0 installation run `python install.py --upgrade` to back up the installed files and keep the current mode. If a previous install differs, back up your edits and move its folder out of the skills directory before installing again. To remove the skill, turn off automatic checks, then remove only the ai-result-auditor directory at the location printed by the installer. Keep any other skills and the rest of AGENTS.md intact.
 
 ## A first live conversation
 

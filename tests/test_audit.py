@@ -336,3 +336,74 @@ class Acceptance(unittest.TestCase):
         call("--auto", False)
         self.assertEqual(installed.read_bytes(), b"custom")
         self.assertEqual(config.read_bytes(), original)
+
+    def test_nonprinting_content(self):
+        for invisible in [
+            "\u200b",
+            "\u2060",
+            "\ufeff",
+            "\u200c",
+            "\u200d",
+            "\u202e",
+            "\x00",
+            "\t \u200b",
+        ]:
+            self.put("final.csv", f"id,units\nA,{invisible}\nB,1")
+            self.check(plan("table", file="final.csv", nonempty=["units"]), "FAIL")
+            self.put("ref.csv", f"id,units\nA,1{invisible}2\nB,1")
+            self.check(
+                plan(
+                    "citations",
+                    file="final.csv",
+                    source="ref.csv",
+                    key="id",
+                    quote="units",
+                    source_text="units",
+                ),
+                "FAIL",
+            )
+            self.put("final.csv", f"id,units\n{invisible},3")
+            self.check(plan("table", file="final.csv", unique=["id"]), "FAIL")
+
+    def test_visible_formatted_values_survive(self):
+        data = "id,units\nA,0\nB,👩‍💻"
+        self.put("final.csv", data)
+        self.put("ref.csv", data)
+        self.check(plan("table", file="final.csv", nonempty=["units"]), "PASS")
+        self.check(match(), "PASS")
+        self.put("final.csv", "id,units\nA,0\nB,👩💻")
+        self.check(match(), "FAIL")
+
+    def test_draft_cannot_promote_unsupported_claims(self):
+        for actual in ["FAIL", "UNVERIFIED", "PASS"]:
+            for draft in ["FAIL", "UNVERIFIED", "PASS"]:
+                expected = (
+                    "FAIL"
+                    if actual == "FAIL"
+                    else "PASS"
+                    if actual == draft == "PASS"
+                    else "UNVERIFIED"
+                )
+                self.assertEqual(
+                    audit.compare_verdict({"status": actual}, draft)["status"], expected
+                )
+
+    def test_bad_reference_and_independent_defect(self):
+        self.put("ref.csv", "id,units\nA,0\nA,3")
+        self.assertEqual(
+            audit.run(match(), self.root, proposed="FAIL")["status"], "UNVERIFIED"
+        )
+        self.put("final.csv", "id,units\nB,1\nB,2")
+        p = match()
+        p["checks"].append(
+            {**plan("table", file="final.csv", unique=["id"])["checks"][0], "id": "dup"}
+        )
+        self.assertEqual(audit.run(p, self.root, proposed="PASS")["status"], "FAIL")
+
+    def test_questioned_pass_needs_more_checks(self):
+        p = match()
+        result = audit.run(p, self.root, proposed="FAIL")
+        self.assertEqual(result["counts"]["UNVERIFIED"], 1)
+        self.assertEqual(result["status"], "UNVERIFIED")
+        self.assertIn("Draft FAIL", html_report(result))
+        self.assertEqual(audit.run(p, self.root)["status"], "PASS")
