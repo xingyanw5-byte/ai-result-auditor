@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>AI Result Auditor · $title</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.5 'Segoe UI',system-ui,sans-serif;background:#f6f7fa;color:#192b43;margin:0}
+main{max-width:1080px;margin:auto;padding:36px 5vw}header{border-top:4px solid #243965;padding:15px 0;display:flex;justify-content:space-between;font-weight:700;letter-spacing:.1em;font-size:13px;flex-wrap:wrap;gap:8px}
+header span,code,small,footer{color:#536682;font:13px/1.6 ui-monospace,Consolas,monospace}h1{font-size:clamp(32px,5vw,52px);letter-spacing:-.045em;margin:8px 0 20px}
+nav{display:flex;gap:9px;flex-wrap:wrap;margin:18px 0 24px}button{border:1px solid #ccd4df;border-radius:9px;padding:10px 18px;color:#243654;background:white;font:600 15px 'Segoe UI',sans-serif;cursor:pointer}
+button[aria-pressed=true]{background:#23395d;color:white}button:hover{border-color:#42597c}
+article{display:grid;grid-template-columns:178px auto;padding:20px 24px;gap:15px;background:white;border:1px solid #dbe1eb;border-radius:14px;margin:11px 0;overflow-wrap:anywhere}
+[hidden]{display:none}h2{font-size:19px;margin:0 0 4px;line-height:1.35}p{margin:0;color:#465e77}ul{padding-left:20px;margin:9px 0 8px}li{margin:2px 0}b{display:inline-block;letter-spacing:.055em;font-size:12px;padding:4px 10px;border-radius:5px}code{display:block;margin-top:7px}
+.FAIL{background:#fee8e6;color:#aa2524}.PASS{background:#dbf6ef;color:#09634f}.UNVERIFIED{background:#fff0c7;color:#845207}
+details,aside,footer{margin-top:20px;font-size:14px;overflow-wrap:anywhere}summary{cursor:pointer}aside{padding:12px;background:#e0ebff}footer{border-top:1px solid #ccd4df;padding:14px 0}
+@media(max-width:670px){main{padding:20px 4vw}article{grid-template-columns:1fr;padding:16px}.labels{display:flex;gap:12px;align-items:center}code{margin:0}button{padding:8px 10px}}
+</style>
+<main><header>AI RESULT AUDITOR <span>$date &nbsp; / &nbsp; RUN $run</span></header>
+<h1>$title</h1>$note
+<p>Counts refer to checks. One issue can affect several checks.</p>
+<nav aria-label="Filter checks"><button aria-pressed="true" data-filter="">All $total</button><button aria-pressed="false" data-filter="FAIL">Failed $failed</button><button aria-pressed="false" data-filter="UNVERIFIED">Unverified $open_count</button><button aria-pressed="false" data-filter="PASS">Passed $passed</button></nav>
+$rows
+<details><summary>Input files and SHA-256 digests</summary><ul>$files</ul></details>
+<footer>Scope is limited to listed requirements and supplied evidence. Review and access observations come from the host. Keep this report private.</footer></main>
+<script>
+const buttons=document.querySelectorAll('button')
+for(const button of buttons)button.onclick=()=>{
+for(const b of buttons)b.setAttribute('aria-pressed',String(b===button))
+for(const row of document.querySelectorAll('article'))row.hidden=!!button.dataset.filter&&row.dataset.status!==button.dataset.filter
+}
+</script></html>

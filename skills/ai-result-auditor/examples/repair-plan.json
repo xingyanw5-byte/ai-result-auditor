@@ -1,0 +1,19 @@
+{
+  "requirements": {
+    "R2": "Include each order once and match the source values."
+  },
+  "checks": [
+    {
+      "id": "orders",
+      "type": "reconcile",
+      "requirement": "R2",
+      "file": "partial.csv",
+      "source": "orders.csv",
+      "key": "order_id",
+      "fields": [
+        "owner",
+        "units"
+      ]
+    }
+  ]
+}

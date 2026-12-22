@@ -1,0 +1,4 @@
+interface:
+  display_name: "AI Result Auditor"
+  short_description: "Verify AI deliverables against the original request"
+  default_prompt: "Use $ai-result-auditor to check my deliverables against the original brief and show missing evidence."

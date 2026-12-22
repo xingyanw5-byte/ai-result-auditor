@@ -1,0 +1,62 @@
+{
+  "requirements": {
+    "R1": "Deliver six rows with an order ID, owner and unit count.",
+    "R2": "Include each order once and match the source values.",
+    "R3": "Use exact feedback from the cited ticket.",
+    "R4": "Include the heading 'Next step:' in the handoff note.",
+    "R5": "Confirm the support lead can open the shared folder."
+  },
+  "checks": [
+    {
+      "id": "shape",
+      "type": "table",
+      "requirement": "R1",
+      "file": "handoff.csv",
+      "rows": 6,
+      "columns": [
+        "order_id",
+        "owner",
+        "units"
+      ]
+    },
+    {
+      "id": "orders",
+      "type": "reconcile",
+      "requirement": "R2",
+      "file": "handoff.csv",
+      "source": "orders.csv",
+      "key": "order_id",
+      "fields": [
+        "owner",
+        "units"
+      ]
+    },
+    {
+      "id": "quotes",
+      "type": "citations",
+      "requirement": "R3",
+      "file": "quotes.csv",
+      "source": "tickets.csv",
+      "key": "ticket",
+      "quote": "quote",
+      "source_text": "feedback"
+    },
+    {
+      "id": "next-step",
+      "type": "file",
+      "requirement": "R4",
+      "file": "note.md",
+      "contains": [
+        "Next step:"
+      ]
+    },
+    {
+      "id": "recipient",
+      "type": "access",
+      "requirement": "R5",
+      "resource": "handoff-folder",
+      "actor": "support-lead",
+      "action": "read"
+    }
+  ]
+}
